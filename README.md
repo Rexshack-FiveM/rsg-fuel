@@ -8,6 +8,7 @@ Fuel for every vehicle in the RSG framework (FiveM for GTA V Enhanced). Vehicles
 - Pumps: every prop of the models in `Config.Pumps` is a pump. Aim with rsg-target and choose "Refuel vehicle". Each tick is paid for; press E or Backspace to stop.
 - Petrol can: an item (`petrolcan`, created automatically). Buy it and refill it at a pump, then use it from the inventory next to a vehicle. The durability bar shows how full it is.
 - Prices go through rsg-economy (service price with the sales tax). Another script can replace the payment with the `SetPaymentHandler` export.
+- The rsg-hud car dashboard shows the fuel dial (`Config.Consumption.ShowGauge` is off by default for that reason).
 - Blips: `Config.Blips.Mode` 0 none, 1 only the nearest, 2 all.
 
 ## Install

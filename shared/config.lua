@@ -9,7 +9,7 @@ Config.Consumption = {
     ClassMultiplier = { [8] = 0.6, [15] = 2.0, [16] = 2.0 }, -- by vehicle class: 8 motorcycles, 15 helicopters, 16 planes
     Exclude = { [13] = true, [21] = true },                 -- classes that use no fuel: 13 cycles, 21 trains
     LowWarning = 10,
-    ShowGauge = true,      -- small "Fuel 63%" text bottom right while driving
+    ShowGauge = false,     -- small "Fuel 63%" text bottom right while driving. Off because the rsg-hud car dashboard shows the fuel; turn on if you do not use it
 }
 Config.NpcFuel = { Min = 35, Max = 85 } -- random start fuel for vehicles that have none
 
