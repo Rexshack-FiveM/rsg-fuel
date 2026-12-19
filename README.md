@@ -1,0 +1,22 @@
+# rsg-fuel
+
+Fuel for every vehicle in the RSG framework (FiveM for GTA V Enhanced). Vehicles burn fuel while the engine runs, stop when empty, and are refuelled at any pump prop with rsg-target. Includes a petrol can item, map blips and prices through rsg-economy.
+
+## Features
+- Every vehicle has fuel (0-100) in the state bag `fuel`, the same name ox_fuel uses. Vehicles that have none get a random amount when a driver first sits in them.
+- Consumption by speed, a global rate and a per-class multiplier (motorcycles, helicopters and planes differ; cycles and trains use none).
+- Pumps: every prop of the models in `Config.Pumps` is a pump. Aim with rsg-target and choose "Refuel vehicle". Each tick is paid for; press E or Backspace to stop.
+- Petrol can: an item (`petrolcan`, created automatically). Buy it and refill it at a pump, then use it from the inventory next to a vehicle. The durability bar shows how full it is.
+- Prices go through rsg-economy (service price with the sales tax). Another script can replace the payment with the `SetPaymentHandler` export.
+- Blips: `Config.Blips.Mode` 0 none, 1 only the nearest, 2 all.
+
+## Install
+Start it after rsg-core, rsg-target, rsg-inventory and rsg-economy, and before rsg-dealership. No database import is needed: the petrol can item is added to `rsg_items` when the resource starts. Language: `setr rsg_locale "en"` (en, de, el, es, fr, ja, nl, pl, pt-br, ro).
+
+Nothing here has been tested in game yet. The station blip coordinates are estimates, so check them.
+
+## Discord log
+Channel `fuel`: `set rsg_webhook_fuel "https://discord.com/api/webhooks/..."` in server.cfg. Logged: refuelling sessions (above `Config.LogMin`), petrol can bought and refilled.
+
+## Support
+https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
