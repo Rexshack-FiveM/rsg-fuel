@@ -25,6 +25,8 @@ Config.Pump = {
     Distance = 2.0,        -- how close you must be to the pump to see the target options
     VehicleRadius = 8.0,   -- the vehicle to refuel is the closest one within this many metres of you
     StopKeys = { 38, 177 },-- E or Backspace stops refuelling
+    RequireStation = false,-- true: pumping only works within StationRadius of a Config.Stations spot (check those coordinates in game first)
+    StationRadius = 60.0,
 }
 
 -- Petrol can: an item in rsg-inventory (created automatically when the resource starts).
@@ -50,4 +52,5 @@ Config.Stations = { -- blips only. Check these in game and add more
 -- Discord log (rsg-core webhook channel "fuel").
 Config.LogRefuel = true       -- one line per refuelling session
 Config.LogCan = true
+Config.LogTamper = true       -- a client raising the fuel value (it is put back)
 Config.LogMin = 100           -- sessions below this cost are not logged

@@ -1,6 +1,5 @@
 {
   "fuel_low": "燃料が少ないです！",
-  "fuel_empty": "燃料切れです。",
   "fuel_label": "燃料",
   "fuel_full": "タンクは満タンです。",
   "blip_fuel": "ガソリンスタンド",

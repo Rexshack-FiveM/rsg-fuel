@@ -20,6 +20,18 @@ local function vehicleOf(netId)
     if ent and ent ~= 0 and DoesEntityExist(ent) and GetEntityType(ent) == 2 then return ent end
 end
 
+-- Pumps are map props the server cannot see, so this is a rough check: the player must be near one of Config.Stations.
+local function atStation(src)
+    if not P.RequireStation or #Config.Stations == 0 then return true end
+    local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return false end
+    local c = GetEntityCoords(ped)
+    for _, s in ipairs(Config.Stations) do
+        if #(c - s) <= P.StationRadius then return true end
+    end
+    return false
+end
+
 local function near(src, ent, dist)
     local ped = GetPlayerPed(src)
     if not ped or ped == 0 then return false end
@@ -32,12 +44,12 @@ exports('SetPaymentHandler', function(fn) handler = type(fn) == 'function' and f
 local function pay(src, amount, reason)
     if handler then
         local ok, res = pcall(handler, src, amount, reason)
-        return ok and res == true
+        return ok and res == true and 'cash' or false -- a custom handler: refunds go to cash
     end
     local d = core:GetPlayerData(src)
     if not d or not d.money then return false end
     for _, acc in ipairs(Config.PayFrom) do
-        if (d.money[acc] or 0) >= amount and core:RemoveMoney(src, acc, amount, reason) then return true end
+        if (d.money[acc] or 0) >= amount and core:RemoveMoney(src, acc, amount, reason) then return acc end -- the account charged, so a refund goes back to it
     end
     return false
 end
@@ -77,6 +89,7 @@ Callback.register('pump', function(src, netId)
     local ent = vehicleOf(netId)
     if not ent then return fail('err_vehicle') end
     if not near(src, ent, P.VehicleRadius + 4.0) then return fail('err_far') end
+    if not atStation(src) then return fail('err_far') end
     local fuel = tonumber(Entity(ent).state.fuel) or 50
     local add = math.min(P.Step, 100 - fuel)
     if add < 0.1 then return { ok = true, full = true, fuel = fuel, cost = 0 } end
@@ -113,10 +126,11 @@ Callback.register('buyCan', function(src)
     if not cooldown(src, 800) then return fail('err_busy') end
     if core:IsDead(src) then return fail('err_generic') end
     local cost = price(C.Price, C.Item)
-    if not pay(src, cost, 'shop:' .. C.Item) then return fail('err_funds') end
+    local paidFrom = pay(src, cost, 'shop:' .. C.Item)
+    if not paidFrom then return fail('err_funds') end
     local ok = exports['rsg-inventory']:AddItem(src, C.Item, 1, { fuel = C.Capacity, durability = 100 })
     if not ok then
-        core:AddMoney(src, 'cash', cost, 'refund:' .. C.Item)
+        core:AddMoney(src, paidFrom, cost, 'refund:' .. C.Item)
         return fail('err_inventory')
     end
     Economy.Collect(cost, 'sales tax: petrol can')
@@ -134,10 +148,11 @@ Callback.register('fillCan', function(src)
     local slot, f = canSlot(src, true)
     if not slot then return { ok = true, full = true } end
     local cost = price((C.Capacity - f) * P.PricePerUnit, 'fuel')
-    if not pay(src, cost, 'service:fuel') then return fail('err_funds') end
+    local paidFrom = pay(src, cost, 'service:fuel')
+    if not paidFrom then return fail('err_funds') end
     Economy.Collect(cost, 'sales tax: fuel')
     if not setCan(src, slot, C.Capacity) then
-        core:AddMoney(src, 'cash', cost, 'refund:fuel')
+        core:AddMoney(src, paidFrom, cost, 'refund:fuel')
         return fail('err_generic')
     end
     if Config.LogCan then
@@ -191,3 +206,45 @@ end
 
 CreateThread(ensureItem)
 AddEventHandler('onResourceStart', function(res) if res == 'rsg-inventory' then CreateThread(ensureItem) end end)
+
+---------------------------------------------------------------- fuel tampering
+-- The fuel state bag is writable by the driver's client. Driving only ever lowers it; the server (pump, can, dealership) raises it.
+-- A client write that raises the value is put back, and a value outside 0-100 is clamped.
+local known = {}
+AddStateBagChangeHandler('fuel', nil, function(bag, _, value, _, replicated)
+    value = tonumber(value)
+    if not value then return end
+    local prev = known[bag]
+    local clamped = math.max(0, math.min(100, value))
+    if replicated and (clamped ~= value or (prev and value > prev + 2.0)) then
+        local ent = GetEntityFromStateBagName(bag)
+        if ent and ent ~= 0 and DoesEntityExist(ent) then
+            Entity(ent).state:set('fuel', prev and math.min(prev, clamped) or clamped, true)
+            if Config.LogTamper then
+                exports['rsg-core']:Log('fuel', 'tamper', { title = 'Fuel value reset', level = 'warn', text = 'A client raised or broke the fuel value of a vehicle; it was put back.',
+                    fields = { { name = 'Sent', value = tostring(value) }, { name = 'Was', value = tostring(prev) } } })
+            end
+        end
+        return
+    end
+    known[bag] = clamped
+end)
+
+-- Forget vehicles that no longer exist.
+CreateThread(function()
+    while true do
+        Wait(300000)
+        for bag in pairs(known) do
+            local ent = GetEntityFromStateBagName(bag)
+            if not ent or ent == 0 or not DoesEntityExist(ent) then known[bag] = nil end
+        end
+    end
+end)
+
+-- For other resources: exports['rsg-fuel']:SetFuel(entity, 0-100). Raising the fuel from a client script is reset, so do it here.
+exports('SetFuel', function(ent, value)
+    value = tonumber(value)
+    if not value or type(ent) ~= 'number' or not DoesEntityExist(ent) then return false end
+    Entity(ent).state:set('fuel', round1(math.max(0, math.min(100, value))), true)
+    return true
+end)
