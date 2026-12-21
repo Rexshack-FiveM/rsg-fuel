@@ -1,6 +1,6 @@
 -- Fuel use, gauge, pump targets, petrol can and blips.
 local Cn, P, C = Config.Consumption, Config.Pump, Config.Can
-local notify = function(text) exports['rsg-core']:Notify(text) end
+local notify = function(text, kind, icon) exports['rsg-core']:Notify({ description = text, type = kind, icon = icon }) end
 local busy = false
 
 local function fuelOf(veh) return tonumber(Entity(veh).state.fuel) end
@@ -36,7 +36,7 @@ CreateThread(function()
                 fuel = math.max(0, fuel - (Cn.Idle + GetEntitySpeed(veh) * Cn.PerSpeed) * mult)
                 Entity(veh).state:set('fuel', round1(fuel), true)
             end
-            if fuel < Cn.LowWarning and fuel > 0 and not warned then warned = true notify(L('fuel_low')) end
+            if fuel < Cn.LowWarning and fuel > 0 and not warned then warned = true notify(L('fuel_low'), 'warn', 'car') end
             if fuel >= Cn.LowWarning then warned = false end
         end
     end
@@ -90,7 +90,7 @@ end
 local function refuel()
     if busy then return end
     local veh = closestVehicle(P.VehicleRadius)
-    if not veh then return notify(L('err_noveh')) end
+    if not veh then return notify(L('err_noveh'), 'error') end
     busy = true
     local net = NetworkGetNetworkIdFromEntity(veh)
     SetVehicleEngineOn(veh, false, true, true)
@@ -99,10 +99,10 @@ local function refuel()
     while not done do
         local res = Callback.await('pump', net)
         if not res or not res.ok then
-            if res and res.err then notify(L(res.err)) end
+            if res and res.err then notify(L(res.err), 'error') end
             break
         end
-        if res.full then notify(L('fuel_full')) break end
+        if res.full then notify(L('fuel_full'), 'info', 'car') break end
         spent, fuel = spent + res.cost, res.fuel
         local t = GetGameTimer() + P.Tick
         while GetGameTimer() < t do
@@ -114,16 +114,16 @@ local function refuel()
     end
     stopAnim()
     busy = false
-    if spent > 0 then notify(L('refuelled', math.floor(fuel + 0.5), spent)) end
+    if spent > 0 then notify(L('refuelled', math.floor(fuel + 0.5), spent), 'success', 'car') end
 end
 
 ---------------------------------------------------------------- petrol can
 local function fromServer(res, okKey, ...)
     if not res then return end
     if res.ok then
-        if okKey then notify(L(okKey, ...)) end
+        if okKey then notify(L(okKey, ...), 'success', 'car') end
     else
-        notify(L(res.err or 'err_generic'))
+        notify(L(res.err or 'err_generic'), 'error')
     end
 end
 
@@ -134,14 +134,14 @@ end
 
 local function fillCan()
     local res = Callback.await('fillCan')
-    if res and res.ok and res.full then return notify(L('can_full')) end
+    if res and res.ok and res.full then return notify(L('can_full'), 'info') end
     fromServer(res, 'can_filled', res and res.cost or 0)
 end
 
 RegisterNetEvent('rsg-fuel:client:pour', function(slot)
     if busy or not slot then return end
     local veh = closestVehicle(C.PourRadius)
-    if not veh then return notify(L('err_noveh')) end
+    if not veh then return notify(L('err_noveh'), 'error') end
     busy = true
     playAnim()
     local ok = true
@@ -155,7 +155,7 @@ RegisterNetEvent('rsg-fuel:client:pour', function(slot)
     stopAnim()
     if ok then
         local res = Callback.await('pour', NetworkGetNetworkIdFromEntity(veh), slot)
-        if res and res.ok and res.full then notify(L('fuel_full'))
+        if res and res.ok and res.full then notify(L('fuel_full'), 'info', 'car')
         else fromServer(res, 'can_poured', res and res.added and math.floor(res.added + 0.5) or 0) end
     end
     busy = false

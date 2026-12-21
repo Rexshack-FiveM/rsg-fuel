@@ -38,3 +38,6 @@ https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 ## Tamper protection (1.1.0)
 - The `fuel` state bag is writable by the driver's client. A client write that raises it (more than 2 above the last known value) or leaves 0-100 is reset on the server and logged (`Config.LogTamper`). Driving still lowers it normally. To raise fuel from another resource use the server export `exports['rsg-fuel']:SetFuel(entity, value)` (a client-side raise is reset).
 - `Config.Pump.RequireStation` (default off): when on, pumping only works within `StationRadius` of a `Config.Stations` spot. The server cannot see map props, so check those coordinates in game before turning it on.
+
+## Notifications (1.2.0)
+Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
