@@ -13,6 +13,15 @@ local function cooldown(src, ms)
     return true
 end
 
+-- Every server write goes through setFuel: the value is remembered before it is set, so the tamper check below
+-- never mistakes the server's own write for a client raising the fuel.
+local known = {} -- state bag name -> last accepted value
+local function bagOf(ent) return ('entity:%d'):format(NetworkGetNetworkIdFromEntity(ent)) end
+local function setFuel(ent, value)
+    known[bagOf(ent)] = value
+    Entity(ent).state:set('fuel', value, true)
+end
+
 local function vehicleOf(netId)
     netId = math.tointeger(netId)
     if not netId then return nil end
@@ -97,7 +106,7 @@ Callback.register('pump', function(src, netId)
     if not pay(src, cost, 'service:fuel') then return fail('err_funds') end
     Economy.Collect(cost, 'sales tax: fuel')
     fuel = round1(math.min(100, fuel + add))
-    Entity(ent).state:set('fuel', fuel, true)
+    setFuel(ent, fuel)
     local s = sessions[src] or { units = 0, cost = 0 }
     s.units, s.cost, s.last = s.units + add, s.cost + cost, GetGameTimer()
     sessions[src] = s
@@ -179,7 +188,7 @@ Callback.register('pour', function(src, netId, slot)
     if add < 0.1 then return { ok = true, full = true } end
     if not setCan(src, slot, f - add) then return fail('err_generic') end
     fuel = round1(fuel + add)
-    Entity(ent).state:set('fuel', fuel, true)
+    setFuel(ent, fuel)
     return { ok = true, added = round1(add), fuel = fuel }
 end)
 
@@ -210,7 +219,6 @@ AddEventHandler('onResourceStart', function(res) if res == 'rsg-inventory' then 
 ---------------------------------------------------------------- fuel tampering
 -- The fuel state bag is writable by the driver's client. Driving only ever lowers it; the server (pump, can, dealership) raises it.
 -- A client write that raises the value is put back, and a value outside 0-100 is clamped.
-local known = {}
 AddStateBagChangeHandler('fuel', nil, function(bag, _, value, _, replicated)
     value = tonumber(value)
     if not value then return end
@@ -219,7 +227,9 @@ AddStateBagChangeHandler('fuel', nil, function(bag, _, value, _, replicated)
     if replicated and (clamped ~= value or (prev and value > prev + 2.0)) then
         local ent = GetEntityFromStateBagName(bag)
         if ent and ent ~= 0 and DoesEntityExist(ent) then
-            Entity(ent).state:set('fuel', prev and math.min(prev, clamped) or clamped, true)
+            local back = prev and math.min(prev, clamped) or clamped
+            -- The handler runs before the client's value is stored, so put the old value back one tick later.
+            SetTimeout(0, function() if DoesEntityExist(ent) then setFuel(ent, back) end end)
             if Config.LogTamper then
                 exports['rsg-core']:Log('fuel', 'tamper', { title = 'Fuel value reset', level = 'warn', text = 'A client raised or broke the fuel value of a vehicle; it was put back.',
                     fields = { { name = 'Sent', value = tostring(value) }, { name = 'Was', value = tostring(prev) } } })
@@ -228,6 +238,11 @@ AddStateBagChangeHandler('fuel', nil, function(bag, _, value, _, replicated)
         return
     end
     known[bag] = clamped
+end)
+
+-- Network ids are reused: forget a vehicle as soon as it goes.
+AddEventHandler('entityRemoved', function(ent)
+    if GetEntityType(ent) == 2 then known[bagOf(ent)] = nil end
 end)
 
 -- Forget vehicles that no longer exist.
@@ -245,6 +260,6 @@ end)
 exports('SetFuel', function(ent, value)
     value = tonumber(value)
     if not value or type(ent) ~= 'number' or not DoesEntityExist(ent) then return false end
-    Entity(ent).state:set('fuel', round1(math.max(0, math.min(100, value))), true)
+    setFuel(ent, round1(math.max(0, math.min(100, value))))
     return true
 end)

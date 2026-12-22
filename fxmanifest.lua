@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 name 'rsg-fuel'
 author 'RexShack'
-version '1.2.0'
+version '1.2.1'
 repository 'https://github.com/Rexshack-FiveM/rsg-fuel'
 description 'RSG fuel for FiveM for GTA V Enhanced: fuel use for every vehicle, pump props, petrol can and prices through rsg-economy'
 shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua', 'shared/config.lua' }

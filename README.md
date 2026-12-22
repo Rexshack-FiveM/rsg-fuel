@@ -19,6 +19,11 @@ Nothing here has been tested in game yet. The station blip coordinates are estim
 ## Discord log
 Channel `fuel`: `set rsg_webhook_fuel "https://discord.com/api/webhooks/..."` in server.cfg. Logged: refuelling sessions (above `Config.LogMin`), petrol can bought and refilled.
 
+## 1.2.1: fixes
+
+- The tamper check can no longer mistake the server's own write (petrol can, `SetFuel` export) for a client raising the fuel.
+- A rejected client value is now restored after the client's write lands, and reused network ids no longer inherit an old vehicle's value.
+
 ## Support
 https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 
