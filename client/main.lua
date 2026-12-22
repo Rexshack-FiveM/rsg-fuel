@@ -50,7 +50,7 @@ CreateThread(function()
         if veh ~= 0 and usesFuel(veh) and GetPedInVehicleSeat(veh, -1) == ped then
             local fuel = fuelOf(veh)
             if fuel then
-                wait = 0
+                wait = (fuel <= 0 or Cn.ShowGauge) and 0 or 250
                 if fuel <= 0 then
                     SetVehicleEngineOn(veh, false, true, true)
                     SetVehicleUndriveable(veh, true)

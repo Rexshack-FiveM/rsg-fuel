@@ -29,6 +29,10 @@ Channel `fuel` (see the README). The channel is listed in rsg-core's `Config.Web
 ## Not included
 No fuel price changes with demand, no pump stock, and no other vehicles' fuel is saved (rsg-dealership saves its own cars). Vehicles from other scripts that set their own fuel should use the `fuel` state bag.
 
+## 1.2.2: fixes
+
+- The empty tank check runs four times a second instead of every frame while there is fuel.
+
 ## Support
 https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 

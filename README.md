@@ -24,6 +24,10 @@ Channel `fuel`: `set rsg_webhook_fuel "https://discord.com/api/webhooks/..."` in
 - The tamper check can no longer mistake the server's own write (petrol can, `SetFuel` export) for a client raising the fuel.
 - A rejected client value is now restored after the client's write lands, and reused network ids no longer inherit an old vehicle's value.
 
+## 1.2.2: fixes
+
+- The empty tank check runs four times a second instead of every frame while there is fuel.
+
 ## Support
 https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 
