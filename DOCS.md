@@ -33,6 +33,13 @@ No fuel price changes with demand, no pump stock, and no other vehicles' fuel is
 
 - The empty tank check runs four times a second instead of every frame while there is fuel.
 
+## 1.2.3: fixes
+
+- Cars use fuel at every speed. Before, the use was rounded away each second, so a car below about 100 km/h used nothing and a faster one used about twice as much as set. `Config.Consumption` now does what it says: about an hour on a full tank at 50 km/h. Raise `Rate` for more use.
+- The fuel value is only sent when it changes, not every second.
+- Pumps and the petrol can find every vehicle nearby, also police cars, boats and aircraft.
+- Many small raises of the fuel value by a modified client no longer add up to a free tank.
+
 ## Support
 https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 

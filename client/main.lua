@@ -20,8 +20,10 @@ local function text(x, y, s, scale)
 end
 
 ---------------------------------------------------------------- fuel use
+-- The use is counted here in full and only written to the car when the shown value (one decimal) changes. Rounding every second
+-- instead would lose it: below about 100 km/h a car uses less than 0.05 a second.
 CreateThread(function()
-    local warned = false
+    local warned, level, sent, last = false, 0, nil, 0
     while true do
         Wait(1000)
         local ped = PlayerPedId()
@@ -33,8 +35,13 @@ CreateThread(function()
                 Entity(veh).state:set('fuel', fuel, true)
             elseif GetIsVehicleEngineRunning(veh) and fuel > 0 then
                 local mult = (Cn.ClassMultiplier[GetVehicleClass(veh)] or 1.0) * Cn.Rate
-                fuel = math.max(0, fuel - (Cn.Idle + GetEntitySpeed(veh) * Cn.PerSpeed) * mult)
-                Entity(veh).state:set('fuel', round1(fuel), true)
+                if veh ~= last or not sent or math.abs(fuel - sent) > 0.5 then level, sent, last = fuel, fuel, veh end -- another car, or refuelled
+                level = math.max(0, level - (Cn.Idle + GetEntitySpeed(veh) * Cn.PerSpeed) * mult)
+                fuel = round1(level)
+                if fuel ~= sent then
+                    sent = fuel
+                    Entity(veh).state:set('fuel', fuel, true)
+                end
             end
             if fuel < Cn.LowWarning and fuel > 0 and not warned then warned = true notify(L('fuel_low'), 'warn', 'car') end
             if fuel >= Cn.LowWarning then warned = false end
@@ -66,10 +73,13 @@ end)
 
 ---------------------------------------------------------------- helpers for pumps and can
 local function closestVehicle(radius)
-    local ped = PlayerPedId()
-    local p = GetEntityCoords(ped)
-    local veh = GetClosestVehicle(p.x, p.y, p.z, radius, 0, 71)
-    if veh ~= 0 and DoesEntityExist(veh) and usesFuel(veh) and NetworkGetEntityIsNetworked(veh) then return veh end
+    -- Not GetClosestVehicle: it leaves out police cars, boats and aircraft.
+    local pos, best = GetEntityCoords(PlayerPedId()), nil
+    for _, veh in ipairs(GetGamePool('CVehicle')) do
+        local gap = #(GetEntityCoords(veh) - pos)
+        if gap <= radius and usesFuel(veh) and NetworkGetEntityIsNetworked(veh) then best, radius = veh, gap end
+    end
+    return best
 end
 
 local ANIM = { 'timetable@gardener@filling_can', 'gar_ig_5_filling_can' }
@@ -110,7 +120,7 @@ local function refuel()
             if stopPressed() then done = true break end
             Wait(0)
         end
-        if #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(veh)) > P.VehicleRadius + 2.0 or not DoesEntityExist(veh) then break end
+        if not DoesEntityExist(veh) or #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(veh)) > P.VehicleRadius + 2.0 then break end
     end
     stopAnim()
     busy = false

@@ -237,7 +237,8 @@ AddStateBagChangeHandler('fuel', nil, function(bag, _, value, _, replicated)
         end
         return
     end
-    known[bag] = clamped
+    -- A small rise is let through but not remembered, so many small ones do not add up to a free tank.
+    known[bag] = replicated and prev and math.min(prev, clamped) or clamped
 end)
 
 -- Network ids are reused: forget a vehicle as soon as it goes.
