@@ -48,7 +48,13 @@ local function near(src, ent, dist)
 end
 
 -- Another resource can change how fuel is paid: exports['rsg-fuel']:SetPaymentHandler(function(src, amount, reason) return true end)
-exports('SetPaymentHandler', function(fn) handler = type(fn) == 'function' and fn or nil return handler ~= nil end)
+-- A function handed over by another resource arrives as a callable table, not as type 'function'. Anything else restores the normal payment.
+exports('SetPaymentHandler', function(fn)
+    local mt = type(fn) == 'table' and getmetatable(fn)
+    local callable = type(fn) == 'function' or (type(mt) == 'table' and mt.__call ~= nil)
+    handler = callable and fn or nil
+    return callable
+end)
 
 local function pay(src, amount, reason)
     if handler then

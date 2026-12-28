@@ -57,3 +57,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 - The tamper check can no longer mistake the server's own write (petrol can, `SetFuel` export) for a client raising the fuel.
 - A rejected client value is now restored after the client's write lands, and reused network ids no longer inherit an old vehicle's value.
+
+## 1.2.4: payment handler
+- `SetPaymentHandler` now accepts the function of another resource. Before, it was refused and the normal payment stayed on.

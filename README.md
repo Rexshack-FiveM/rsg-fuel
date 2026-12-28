@@ -40,3 +40,6 @@ https://buymeacoffee.com/rexshack - https://rexshack.tebex.store
 
 ## Notifications (1.2.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## 1.2.4: payment handler
+- `SetPaymentHandler` now accepts the function of another resource. Before, it was refused and the normal payment stayed on.
